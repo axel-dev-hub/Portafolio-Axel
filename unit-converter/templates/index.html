@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Conversor de Unidades</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:        #0a0a0f;
+      --surface:   #12121a;
+      --border:    #2a2a3a;
+      --accent1:   #ff4d4d;
+      --accent2:   #4dafff;
+      --text:      #e8e8f0;
+      --muted:     #5a5a7a;
+      --glow1:     rgba(255,77,77,0.18);
+      --glow2:     rgba(77,175,255,0.18);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+      overflow-x: hidden;
+    }
+
+    /* Grid bg */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 680px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 3rem;
+    }
+
+    header .eyebrow {
+      font-family: 'DM Mono', monospace;
+      font-size: .7rem;
+      letter-spacing: .25em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: .75rem;
+    }
+
+    header h1 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(3rem, 10vw, 5.5rem);
+      letter-spacing: .04em;
+      line-height: 1;
+      background: linear-gradient(135deg, var(--accent1) 0%, var(--accent2) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 2rem;
+    }
+
+    .tab-btn {
+      background: var(--surface);
+      border: none;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      font-size: .8rem;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      padding: 1rem;
+      cursor: pointer;
+      transition: all .25s;
+      border-right: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: .6rem;
+    }
+    .tab-btn:last-child { border-right: none; }
+    .tab-btn .icon { font-size: 1.1rem; }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--glow1), var(--glow2));
+      color: var(--text);
+    }
+    .tab-btn:hover:not(.active) {
+      background: rgba(255,255,255,.04);
+      color: var(--text);
+    }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2rem;
+      display: none;
+      flex-direction: column;
+      gap: 1.5rem;
+      animation: fadeUp .35s ease forwards;
+    }
+    .card.active { display: flex; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Direction selector */
+    .direction-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .75rem;
+    }
+
+    .dir-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: .85rem 1rem;
+      cursor: pointer;
+      transition: all .2s;
+      text-align: center;
+    }
+    .dir-btn .dir-label {
+      font-family: 'DM Mono', monospace;
+      font-size: .75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin-bottom: .35rem;
+    }
+    .dir-btn .dir-arrow {
+      font-size: 1.1rem;
+      font-weight: 500;
+      color: var(--text);
+    }
+    .dir-btn.selected {
+      border-color: var(--accent1);
+      background: var(--glow1);
+    }
+    .dir-btn.selected .dir-label { color: var(--accent1); }
+    .dir-btn:hover:not(.selected) { border-color: var(--muted); background: rgba(255,255,255,.03); }
+
+    /* Input */
+    .input-row {
+      display: flex;
+      gap: .75rem;
+      align-items: flex-end;
+    }
+
+    .input-group {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: .5rem;
+    }
+
+    label {
+      font-family: 'DM Mono', monospace;
+      font-size: .7rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    input[type="number"] {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 1.4rem;
+      padding: .85rem 1rem;
+      width: 100%;
+      outline: none;
+      transition: border-color .2s;
+      -moz-appearance: textfield;
+    }
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+    input[type="number"]:focus { border-color: var(--accent2); }
+
+    /* Convert button */
+    .btn-convert {
+      background: linear-gradient(135deg, var(--accent1), var(--accent2));
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.1rem;
+      letter-spacing: .1em;
+      padding: .85rem 1.6rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity .2s, transform .15s;
+    }
+    .btn-convert:hover { opacity: .9; transform: translateY(-1px); }
+    .btn-convert:active { transform: translateY(0); }
+
+    /* Result */
+    .result-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.5rem;
+      text-align: center;
+      min-height: 100px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: border-color .3s;
+    }
+    .result-box.has-result { border-color: var(--accent2); box-shadow: 0 0 24px var(--glow2); }
+    .result-box .result-label {
+      font-family: 'DM Mono', monospace;
+      font-size: .65rem;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: .6rem;
+    }
+    .result-box .result-value {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 3.5rem;
+      line-height: 1;
+      color: var(--accent2);
+      letter-spacing: .04em;
+    }
+    .result-box .result-unit {
+      font-family: 'DM Mono', monospace;
+      font-size: .85rem;
+      color: var(--muted);
+      margin-top: .4rem;
+    }
+    .result-box .placeholder {
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      font-size: .85rem;
+      letter-spacing: .05em;
+    }
+
+    .error-msg {
+      color: var(--accent1);
+      font-family: 'DM Mono', monospace;
+      font-size: .75rem;
+      text-align: center;
+      min-height: 1rem;
+    }
+
+    footer {
+      margin-top: 2.5rem;
+      text-align: center;
+      font-family: 'DM Mono', monospace;
+      font-size: .65rem;
+      color: var(--muted);
+      letter-spacing: .08em;
+    }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+  <header>
+    <p class="eyebrow">Flask · HTML5 · Python</p>
+    <h1>Conversor<br>de Unidades</h1>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('temperatura')">
+      <span class="icon">🌡</span> Temperatura
+    </button>
+    <button class="tab-btn" onclick="switchTab('distancia')">
+      <span class="icon">📏</span> Distancia
+    </button>
+  </div>
+
+  <!-- Temperatura -->
+  <div class="card active" id="card-temperatura">
+    <div class="direction-grid">
+      <div class="dir-btn selected" id="dir-C_a_F" onclick="selectDir('temperatura','C_a_F')">
+        <div class="dir-label">Celsius → Fahrenheit</div>
+        <div class="dir-arrow">°C → °F</div>
+      </div>
+      <div class="dir-btn" id="dir-F_a_C" onclick="selectDir('temperatura','F_a_C')">
+        <div class="dir-label">Fahrenheit → Celsius</div>
+        <div class="dir-arrow">°F → °C</div>
+      </div>
+    </div>
+    <div class="input-row">
+      <div class="input-group">
+        <label id="label-temperatura">Valor en °C</label>
+        <input type="number" id="input-temperatura" placeholder="0.00" step="any">
+      </div>
+      <button class="btn-convert" onclick="convertir('temperatura')">Convertir</button>
+    </div>
+    <div class="result-box" id="result-temperatura">
+      <span class="placeholder">— ingresa un valor —</span>
+    </div>
+    <div class="error-msg" id="error-temperatura"></div>
+  </div>
+
+  <!-- Distancia -->
+  <div class="card" id="card-distancia">
+    <div class="direction-grid">
+      <div class="dir-btn selected" id="dir-KM_a_MI" onclick="selectDir('distancia','KM_a_MI')">
+        <div class="dir-label">Kilómetros → Millas</div>
+        <div class="dir-arrow">km → mi</div>
+      </div>
+      <div class="dir-btn" id="dir-MI_a_KM" onclick="selectDir('distancia','MI_a_KM')">
+        <div class="dir-label">Millas → Kilómetros</div>
+        <div class="dir-arrow">mi → km</div>
+      </div>
+    </div>
+    <div class="input-row">
+      <div class="input-group">
+        <label id="label-distancia">Valor en km</label>
+        <input type="number" id="input-distancia" placeholder="0.00" step="any">
+      </div>
+      <button class="btn-convert" onclick="convertir('distancia')">Convertir</button>
+    </div>
+    <div class="result-box" id="result-distancia">
+      <span class="placeholder">— ingresa un valor —</span>
+    </div>
+    <div class="error-msg" id="error-distancia"></div>
+  </div>
+
+  <footer>conversor v1.0 · hecho con flask &amp; python</footer>
+</div>
+
+<script>
+  const state = {
+    temperatura: { direccion: 'C_a_F' },
+    distancia:   { direccion: 'KM_a_MI' }
+  };
+
+  const dirLabels = {
+    temperatura: { C_a_F: '°C', F_a_C: '°F' },
+    distancia:   { KM_a_MI: 'km', MI_a_KM: 'mi' }
+  };
+
+  function switchTab(tipo) {
+    document.querySelectorAll('.tab-btn').forEach((b, i) => {
+      b.classList.toggle('active', (tipo === 'temperatura' && i === 0) || (tipo === 'distancia' && i === 1));
+    });
+    document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+    document.getElementById('card-' + tipo).classList.add('active');
+  }
+
+  function selectDir(tipo, dir) {
+    state[tipo].direccion = dir;
+    const dirs = tipo === 'temperatura' ? ['C_a_F','F_a_C'] : ['KM_a_MI','MI_a_KM'];
+    dirs.forEach(d => {
+      document.getElementById('dir-' + d)?.classList.toggle('selected', d === dir);
+    });
+    document.getElementById('label-' + tipo).textContent = 'Valor en ' + dirLabels[tipo][dir];
+    resetResult(tipo);
+  }
+
+  function resetResult(tipo) {
+    const box = document.getElementById('result-' + tipo);
+    box.classList.remove('has-result');
+    box.innerHTML = '<span class="placeholder">— ingresa un valor —</span>';
+    document.getElementById('error-' + tipo).textContent = '';
+  }
+
+  async function convertir(tipo) {
+    const input = document.getElementById('input-' + tipo);
+    const errorEl = document.getElementById('error-' + tipo);
+    const resultBox = document.getElementById('result-' + tipo);
+    const valor = input.value.trim();
+
+    errorEl.textContent = '';
+    if (valor === '') { errorEl.textContent = 'Por favor ingresa un valor.'; return; }
+
+    const res = await fetch('/convert', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tipo, valor: parseFloat(valor), direccion: state[tipo].direccion })
+    });
+    const data = await res.json();
+
+    if (data.error) {
+      errorEl.textContent = data.error;
+      resetResult(tipo);
+      return;
+    }
+
+    resultBox.classList.add('has-result');
+    resultBox.innerHTML = `
+      <div class="result-label">Resultado</div>
+      <div class="result-value">${data.resultado}</div>
+      <div class="result-unit">${data.unidad}</div>
+    `;
+  }
+
+  // Enter key support
+  document.querySelectorAll('input').forEach(inp => {
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        const tipo = inp.id.replace('input-', '');
+        convertir(tipo);
+      }
+    });
+  });
+</script>
+</body>
+</html>
